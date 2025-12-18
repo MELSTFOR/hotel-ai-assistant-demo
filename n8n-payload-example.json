@@ -1,0 +1,231 @@
+{
+  "demo_description": "Ejemplo de payload JSON que viaja entre el frontend y n8n para el sistema de asistente virtual del hotel",
+  "webhook_structure": {
+    "description": "Este es el formato JSON que se envía desde el frontend al webhook de n8n",
+    "example_payload": {
+      "webhook_url": "https://n8n.hotelpremium.com/webhook/guest-chat",
+      "event_type": "user_message",
+      "guest_data": {
+        "room_number": "1205",
+        "guest_name": "Demo Guest",
+        "language": "es",
+        "session_id": "session_k3n2j9x8a_1734508800000",
+        "guest_profile": "premium",
+        "check_in_date": "2024-12-15",
+        "check_out_date": "2024-12-20"
+      },
+      "conversation_data": {
+        "message": "¿Pueden reservarme una mesa para dos personas a las 8pm?",
+        "intent": "restaurant_reservation",
+        "entities": {
+          "people_count": 2,
+          "time": "20:00",
+          "service_type": "restaurant"
+        },
+        "timestamp": "2024-12-18T15:30:45.123Z"
+      },
+      "hotel_context": {
+        "hotel_id": "hotel_premium_001",
+        "location": "Buenos Aires, Argentina",
+        "timezone": "America/Argentina/Buenos_Aires",
+        "current_occupancy": 85,
+        "weather": "sunny, 24°C",
+        "local_time": "15:30"
+      },
+      "metadata": {
+        "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+        "screen_resolution": "1920x1080",
+        "session_duration": 247,
+        "previous_interactions": 3,
+        "referral_source": "qr_code_lobby"
+      }
+    }
+  },
+  "n8n_response_structure": {
+    "description": "Este es el formato de respuesta que n8n envía de vuelta al frontend",
+    "example_response": {
+      "success": true,
+      "response_id": "resp_n8n_1734508847",
+      "processing_time": 1.2,
+      "bot_response": {
+        "message": "¡Perfecto! He encontrado disponibilidad para esta noche.\n\n🍽️ **Restaurante Principal**\n📅 Fecha: Hoy (18/12/2024)\n⏰ Hora: 20:00hs\n👥 Personas: 2\n\n¿Confirmo la reserva?",
+        "message_type": "confirmation",
+        "suggestions": [
+          "Sí, confirmar reserva",
+          "Cambiar horario",
+          "Ver menú del día",
+          "Cancelar"
+        ],
+        "quick_actions": [
+          {
+            "action": "confirm_reservation",
+            "label": "Confirmar",
+            "data": {
+              "restaurant_id": "rest_001",
+              "date": "2024-12-18",
+              "time": "20:00",
+              "party_size": 2
+            }
+          }
+        ]
+      },
+      "workflow_data": {
+        "workflow_id": "restaurant_booking_v2",
+        "execution_id": "exec_1734508847_001",
+        "nodes_executed": [
+          "check_guest_auth",
+          "validate_request",
+          "query_availability",
+          "format_response"
+        ],
+        "next_possible_actions": ["confirm", "modify", "cancel"]
+      },
+      "hotel_operations": {
+        "reservation_temp_hold": true,
+        "hold_expires_at": "2024-12-18T15:45:45Z",
+        "notification_sent": {
+          "restaurant_manager": true,
+          "guest_sms": false
+        }
+      }
+    }
+  },
+  "n8n_workflow_examples": {
+    "restaurant_booking": {
+      "name": "Reserva de Restaurante",
+      "description": "Flujo completo para manejar reservas de restaurante",
+      "nodes": [
+        {
+          "name": "Webhook Trigger",
+          "type": "webhook",
+          "description": "Recibe la solicitud del frontend"
+        },
+        {
+          "name": "Parse Message",
+          "type": "function",
+          "description": "Analiza el mensaje usando NLP para extraer fecha, hora, cantidad de personas"
+        },
+        {
+          "name": "Validate Guest",
+          "type": "http_request",
+          "description": "Verifica que el huésped esté registrado en el sistema PMS"
+        },
+        {
+          "name": "Check Availability",
+          "type": "database",
+          "description": "Consulta disponibilidad en el sistema de reservas"
+        },
+        {
+          "name": "Create Temp Hold",
+          "type": "database",
+          "description": "Crea una reserva temporal por 15 minutos"
+        },
+        {
+          "name": "Format Response",
+          "type": "function",
+          "description": "Formatea la respuesta para el frontend"
+        },
+        {
+          "name": "Send to Frontend",
+          "type": "webhook_response",
+          "description": "Envía la respuesta al chat"
+        }
+      ],
+      "estimated_execution_time": "2-3 seconds"
+    },
+    "taxi_booking": {
+      "name": "Solicitud de Taxi",
+      "description": "Flujo para coordinar servicios de transporte",
+      "nodes": [
+        {
+          "name": "Webhook Trigger",
+          "type": "webhook"
+        },
+        {
+          "name": "Extract Destination",
+          "type": "function"
+        },
+        {
+          "name": "Calculate Fare",
+          "type": "function"
+        },
+        {
+          "name": "Call Taxi Service API",
+          "type": "http_request"
+        },
+        {
+          "name": "Notify Concierge",
+          "type": "email"
+        },
+        {
+          "name": "Send Confirmation",
+          "type": "webhook_response"
+        }
+      ]
+    },
+    "concierge_request": {
+      "name": "Solicitudes de Conserjería",
+      "description": "Flujo general para solicitudes de conserjería",
+      "nodes": [
+        {
+          "name": "Webhook Trigger",
+          "type": "webhook"
+        },
+        {
+          "name": "Categorize Request",
+          "type": "function",
+          "description": "Usa IA para categorizar el tipo de solicitud"
+        },
+        {
+          "name": "Route to Department",
+          "type": "switch",
+          "description": "Envía a housekeeping, maintenance, concierge, etc."
+        },
+        {
+          "name": "Create Ticket",
+          "type": "database"
+        },
+        {
+          "name": "Notify Staff",
+          "type": "slack"
+        },
+        {
+          "name": "Send Acknowledgment",
+          "type": "webhook_response"
+        }
+      ]
+    }
+  },
+  "integration_benefits": {
+    "flexibility": "Los flujos de n8n pueden modificarse fácilmente sin tocar el código del frontend",
+    "scalability": "Nuevos servicios se agregan como workflows independientes",
+    "maintenance": "El equipo de hotel puede editar respuestas y lógica sin desarrollo",
+    "integrations": "Conecta fácilmente con PMS, CRM, sistemas de reserva, APIs externas",
+    "monitoring": "Logs y métricas de cada interacción disponibles en n8n",
+    "multilingual": "Responses pueden personalizarse por idioma en los workflows"
+  },
+  "technical_implementation": {
+    "frontend_to_n8n": {
+      "method": "POST",
+      "url": "https://n8n.hotelpremium.com/webhook/{workflow_id}",
+      "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer {api_key}",
+        "X-Hotel-ID": "hotel_premium_001"
+      },
+      "timeout": "30 seconds"
+    },
+    "n8n_to_frontend": {
+      "method": "WebSocket / HTTP Response",
+      "real_time_updates": true,
+      "typing_indicators": true,
+      "message_status": ["sent", "processing", "delivered"]
+    },
+    "security": {
+      "encryption": "TLS 1.3",
+      "authentication": "API Keys + Guest Session Tokens",
+      "rate_limiting": "100 requests per minute per guest",
+      "data_privacy": "GDPR compliant, no personal data stored in logs"
+    }
+  }
+}
